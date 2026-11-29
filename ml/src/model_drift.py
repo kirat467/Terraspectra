@@ -1,4 +1,72 @@
 import numpy as np
+from numbers import Real
+
+
+def _validate_predictions(values, name):
+    try:
+        array = np.asarray(values)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be a valid numeric array") from exc
+
+    if array.ndim != 1:
+        raise ValueError(f"{name} must be one-dimensional")
+
+    if len(array) == 0:
+        raise ValueError(f"{name} cannot be empty")
+
+    if np.issubdtype(array.dtype, np.bool_):
+        raise ValueError(f"{name} must contain integer class labels")
+
+    if not np.issubdtype(array.dtype, np.number):
+        raise ValueError(f"{name} must contain numeric values")
+
+    if not np.isrealobj(array):
+        raise ValueError(f"{name} must contain real values")
+
+    try:
+        numeric = array.astype(np.float64)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"{name} must contain numeric values") from exc
+
+    if not np.all(np.isfinite(numeric)):
+        raise ValueError(f"{name} must contain finite values")
+
+    if not np.all(numeric == np.floor(numeric)):
+        raise ValueError(f"{name} must contain integer class labels")
+
+    return numeric.astype(np.int64)
+
+
+def _validate_confidences(values, name, expected_length):
+    try:
+        array = np.asarray(values)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be a valid numeric array") from exc
+
+    if array.ndim != 1:
+        raise ValueError(f"{name} must be one-dimensional")
+
+    if not np.issubdtype(array.dtype, np.number):
+        raise ValueError(f"{name} must contain numeric values")
+
+    if not np.isrealobj(array):
+        raise ValueError(f"{name} must contain real values")
+
+    try:
+        array = array.astype(np.float64)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"{name} must contain numeric values") from exc
+
+    if len(array) != expected_length:
+        raise ValueError(f"{name} length must match prediction length")
+
+    if not np.all(np.isfinite(array)):
+        raise ValueError(f"{name} must contain finite values")
+
+    if np.any((array < 0) | (array > 1)):
+        raise ValueError(f"{name} must be between 0 and 1")
+
+    return array
 
 
 def detect_model_drift(
@@ -9,51 +77,41 @@ def detect_model_drift(
     num_classes=None,
     drift_threshold=0.1
 ):
-    reference = np.asarray(reference_predictions)
-    current = np.asarray(current_predictions)
+    reference = _validate_predictions(
+        reference_predictions, "Reference predictions"
+    )
 
-    if reference.ndim != 1 or current.ndim != 1:
-        raise ValueError("Predictions must be one-dimensional")
-
-    if len(reference) == 0 or len(current) == 0:
-        raise ValueError("Prediction arrays cannot be empty")
-
-    if not np.all(np.isfinite(reference)) or not np.all(np.isfinite(current)):
-        raise ValueError("Predictions must contain finite values")
-
-    if not np.all(reference == reference.astype(int)):
-        raise ValueError("Predictions must be integer class labels")
-
-    if not np.all(current == current.astype(int)):
-        raise ValueError("Predictions must be integer class labels")
-
-    reference = reference.astype(int)
-    current = current.astype(int)
-
-    if np.any(reference < 0) or np.any(current < 0):
-        raise ValueError("Class labels cannot be negative")
+    current = _validate_predictions(
+        current_predictions, "Current predictions"
+    )
 
     if (
-        not isinstance(drift_threshold, (int, float))
-        or isinstance(drift_threshold, bool)
+        isinstance(drift_threshold, (bool, np.bool_))
+        or not isinstance(drift_threshold, Real)
         or not np.isfinite(drift_threshold)
         or not 0 <= drift_threshold <= 1
     ):
         raise ValueError("Drift threshold must be between 0 and 1")
 
+    if np.any(reference < 0) or np.any(current < 0):
+        raise ValueError("Class labels cannot be negative")
+
     if num_classes is None:
         num_classes = int(max(reference.max(), current.max()) + 1)
 
     if (
-        not isinstance(num_classes, (int, np.integer))
-        or isinstance(num_classes, (bool, np.bool_))
+        isinstance(num_classes, (bool, np.bool_))
+        or not isinstance(num_classes, (int, np.integer))
         or num_classes <= 0
     ):
         raise ValueError("Number of classes must be a positive integer")
 
     num_classes = int(num_classes)
 
-    if np.any(reference >= num_classes) or np.any(current >= num_classes):
+    if (
+        np.any(reference >= num_classes)
+        or np.any(current >= num_classes)
+    ):
         raise ValueError("Prediction contains an unknown class label")
 
     reference_distribution = (
@@ -72,31 +130,31 @@ def detect_model_drift(
 
     confidence_change = None
 
-    if (reference_confidences is None) != (current_confidences is None):
-        raise ValueError("Provide both confidence arrays or neither")
+    if (reference_confidences is None) != (
+        current_confidences is None
+    ):
+        raise ValueError(
+            "Provide both confidence arrays or neither"
+        )
 
     if reference_confidences is not None:
-        ref_conf = np.asarray(reference_confidences, dtype=float)
-        cur_conf = np.asarray(current_confidences, dtype=float)
+        ref_conf = _validate_confidences(
+            reference_confidences,
+            "Reference confidences",
+            len(reference)
+        )
 
-        if ref_conf.ndim != 1 or cur_conf.ndim != 1:
-            raise ValueError("Confidence arrays must be one-dimensional")
-
-        if len(ref_conf) != len(reference) or len(cur_conf) != len(current):
-            raise ValueError("Confidence and prediction lengths must match")
-
-        if not np.all(np.isfinite(ref_conf)) or not np.all(np.isfinite(cur_conf)):
-            raise ValueError("Confidences must contain finite values")
-
-        if (
-            np.any((ref_conf < 0) | (ref_conf > 1))
-            or np.any((cur_conf < 0) | (cur_conf > 1))
-        ):
-            raise ValueError("Confidences must be between 0 and 1")
+        cur_conf = _validate_confidences(
+            current_confidences,
+            "Current confidences",
+            len(current)
+        )
 
         confidence_change = float(
             np.mean(cur_conf) - np.mean(ref_conf)
         )
+
+    drift_detected = distribution_drift > drift_threshold
 
     return {
         "reference_samples": len(reference),
@@ -106,11 +164,11 @@ def detect_model_drift(
         "class_distribution_changes": class_changes.tolist(),
         "distribution_drift": distribution_drift,
         "confidence_change": confidence_change,
-        "drift_detected": distribution_drift > drift_threshold,
+        "drift_detected": drift_detected,
         "drift_threshold": float(drift_threshold),
         "status": (
             "Drift Detected"
-            if distribution_drift > drift_threshold
+            if drift_detected
             else "No Significant Drift"
         )
     }
