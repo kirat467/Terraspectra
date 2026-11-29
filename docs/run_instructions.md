@@ -18,8 +18,11 @@ Run every command from the repository root. Python 3.10+ and Node 20+ are needed
     python data/make_patches.py                   # 9 x 9 x 20 patches, block split, PCA -> data/generated/patches.npz
     python ml/src/train_on_scenes.py              # trains the 3D-CNN -> ml/models/cnn_run/, docs/cnn_run_results.json
     python scripts/cnn_to_dashboard.py            # runs the model over the 6 scans -> frontend/public/data/risk_cnn/
+    python data/anomaly_export.py --risk-index frontend/public/data/risk_cnn/risk_index.json    # adds the spectral signals to those files
+    cd frontend && npm run dev                    # open http://localhost:5173/?risk=cnn to see the trained model's maps
 
 ## 5. Analyses
+    python ml/src/ablation.py --seeds 3           # NDVI vs 3D-CNN vs ViT vs hybrid (about 20 minutes on 2 CPU cores) -> docs/ablation.json
     python ml/src/lead_time.py                    # days before symptoms each detector flags stress -> docs/lead_time.json
     python data/make_large_scene.py --size 1024   # 1024 x 1024 x 200 scene, written in strips (419 MB)
     python data/memory_audit.py --cube data/generated/large_cube_5.npy    # peak memory against batch and strip size
