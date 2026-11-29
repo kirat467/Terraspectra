@@ -24,6 +24,7 @@ def test_generate_report(sample_result):
 
     assert report["status"] == "Drift Detected"
     assert report["distribution_drift"] == 0.2
+    assert report["drift_threshold"] == 0.1
     assert report["class_changes"] == {
         0: -0.2,
         1: 0.1,
@@ -60,15 +61,49 @@ def test_mismatched_distributions(sample_result):
         generate_drift_report(sample_result)
 
 
-def test_invalid_distribution_values(sample_result):
-    sample_result["reference_distribution"] = [0.5, 1.5, 0.2]
+def test_empty_distributions(sample_result):
+    sample_result["reference_distribution"] = []
+    sample_result["current_distribution"] = []
 
     with pytest.raises(ValueError):
         generate_drift_report(sample_result)
 
 
-def test_invalid_drift_score(sample_result):
-    sample_result["distribution_drift"] = 1.5
+@pytest.mark.parametrize("value", [-0.1, 1.1, float("nan"), float("inf"), True])
+def test_invalid_distribution_values(sample_result, value):
+    sample_result["reference_distribution"][0] = value
+
+    with pytest.raises(ValueError):
+        generate_drift_report(sample_result)
+
+
+@pytest.mark.parametrize("value", [-0.1, 1.1, float("nan"), float("inf"), True])
+def test_invalid_drift_score(sample_result, value):
+    sample_result["distribution_drift"] = value
+
+    with pytest.raises(ValueError):
+        generate_drift_report(sample_result)
+
+
+@pytest.mark.parametrize("value", [-0.1, 1.1, float("nan"), float("inf"), True])
+def test_invalid_threshold(sample_result, value):
+    sample_result["drift_threshold"] = value
+
+    with pytest.raises(ValueError):
+        generate_drift_report(sample_result)
+
+
+@pytest.mark.parametrize("value", [1, "true", None])
+def test_invalid_drift_status(sample_result, value):
+    sample_result["drift_detected"] = value
+
+    with pytest.raises(ValueError):
+        generate_drift_report(sample_result)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), True, "invalid"])
+def test_invalid_confidence_change(sample_result, value):
+    sample_result["confidence_change"] = value
 
     with pytest.raises(ValueError):
         generate_drift_report(sample_result)
@@ -80,3 +115,29 @@ def test_confidence_not_present(sample_result):
     report = generate_drift_report(sample_result)
 
     assert "confidence_change" not in report
+
+
+@pytest.mark.parametrize("field", ["reference_samples", "current_samples"])
+@pytest.mark.parametrize("value", [-1, 1.5, True, "100"])
+def test_invalid_sample_counts(sample_result, field, value):
+    sample_result[field] = value
+
+    with pytest.raises(ValueError):
+        generate_drift_report(sample_result)
+
+
+def test_valid_zero_sample_counts(sample_result):
+    sample_result["reference_samples"] = 0
+    sample_result["current_samples"] = 0
+
+    report = generate_drift_report(sample_result)
+
+    assert report["status"] == "Drift Detected"
+
+
+def test_original_input_is_not_modified(sample_result):
+    original = sample_result.copy()
+
+    generate_drift_report(sample_result)
+
+    assert sample_result == original
