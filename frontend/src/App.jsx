@@ -15,6 +15,16 @@ import { acresPerCell, cellToLonLat, fieldAt, findZones, outlineImage } from "./
 // ?data=real shows the real-scene folder (public/data_real) made by scripts/real_scene_to_dashboard.py
 const DATASET = new URLSearchParams(window.location.search).get("data") === "real" ? "data_real" : "data";
 const DATA = `${import.meta.env.BASE_URL}${DATASET}/`;
+// ?risk=cnn reads the trained model's risk maps (public/data/risk_cnn) instead of the bundled mock ones (public/data/risk)
+const RISK_DIR = new URLSearchParams(window.location.search).get("risk") === "cnn" ? "risk_cnn" : "risk";
+const RISK = `${DATA}${RISK_DIR}/`;
+
+// A risk file must have these, or the map cannot be drawn: say which file is wrong instead of failing with a blank screen.
+function checkRisk(m, file) {
+  const ok = m && Array.isArray(m.risk) && m.risk.length === m.rows && Array.isArray(m.bounds) && m.bounds.length === 4 && m.date && m.summary;
+  if (!ok) throw new Error(`${file} is not a valid risk map (needs date, bounds, rows, cols, risk grid and summary)`);
+  return m;
+}
 const VIEWS = [new MapView({ id: "map", repeat: false })];
 const DEFAULT_LIMITS = { minZoom: 11, maxZoom: 19 };
 const CONTROLLER = { dragRotate: false, touchRotate: false, keyboard: false };
@@ -27,6 +37,7 @@ export default function App() {
   const [index, setIndex] = useState(0);          // which scan is showing
   const [history, setHistory] = useState(null);   // risk_index.json: acres over time and spectral signals
   const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);        // incremented by the Retry button to load the files again
   const [viewState, setViewState] = useState(null);
   const [selected, setSelected] = useState(null);
   const [hover, setHover] = useState(null);          // { name, x, y }
@@ -41,13 +52,18 @@ export default function App() {
 
   // load the farm files and the latest risk map
   useEffect(() => {
-    Promise.all([getJson(`${DATA}farm_meta.json`), getJson(`${DATA}farm_fields.geojson`), getJson(`${DATA}risk/risk_index.json`)])
+    let live = true;
+    Promise.all([getJson(`${DATA}farm_meta.json`), getJson(`${DATA}farm_fields.geojson`), getJson(`${RISK}risk_index.json`)])
       .then(async ([m, f, idx]) => {
-        const maps = await Promise.all(idx.dates.map((d) => getJson(`${DATA}risk/risk_${d}.json`)));
-        setMeta(m); setFieldData(f); setHistory(idx); setScans(maps); setIndex(maps.length - 1);
+        if (!Array.isArray(idx.dates) || idx.dates.length === 0) throw new Error(`${RISK}risk_index.json lists no scan dates`);
+        if (!Array.isArray(m.bounds) || !Array.isArray(m.grid)) throw new Error(`${DATA}farm_meta.json is missing bounds or grid`);
+        const maps = await Promise.all(idx.dates.map((d) => getJson(`${RISK}risk_${d}.json`).then((r) => checkRisk(r, `${RISK}risk_${d}.json`))));
+        if (!live) return;
+        setMeta(m); setFieldData(f); setHistory(idx); setScans(maps); setIndex(maps.length - 1); setError(null);
       })
-      .catch((e) => setError(String(e.message || e)));
-  }, []);
+      .catch((e) => live && setError(String(e.message || e)));
+    return () => { live = false; };
+  }, [attempt]);
 
   // keep track of the map size, and frame the whole farm the first time we know it
   useEffect(() => {
@@ -153,15 +169,22 @@ export default function App() {
   }, [meta, fieldData, features, risk, image, zoneImage, zoneCfg.outline, layers, selected, hover?.name, detailed]);
 
   if (error) {
+    const hint = DATASET === "data_real"
+      ? <>Run <code>python scripts/real_scene_to_dashboard.py</code> from the repository root, then reload.</>
+      : RISK_DIR === "risk_cnn"
+        ? <>Run <code>python scripts/cnn_to_dashboard.py</code> from the repository root, or open the page without <code>?risk=cnn</code>.</>
+        : <>Run <code>python frontend/scripts/make_mock_scene.py</code> and then <code>python frontend/scripts/make_mock_risk.py</code> from the repository root, then reload.</>;
     return (
-      <div className="state">
+      <div className="state" role="alert">
         <h1>TerraSpectra</h1>
-        <p>The farm files could not be loaded ({error}).</p>
-        <p className="muted">Run <code>python frontend/scripts/make_mock_scene.py</code> and then <code>python frontend/scripts/make_mock_risk.py</code> from the repository root, then reload.</p>
+        <p>The farm files could not be loaded.</p>
+        <p className="muted small err">{error}</p>
+        <p className="muted">{hint}</p>
+        <p><button type="button" className="tour-btn primary" onClick={() => { setError(null); setAttempt((n) => n + 1); }}>Try again</button></p>
       </div>
     );
   }
-  if (!meta || !risk || !history) return <div className="state"><h1>TerraSpectra</h1><p className="muted">Loading farm data…</p></div>;
+  if (!meta || !risk || !history) return <div className="state" role="status" aria-live="polite"><h1>TerraSpectra</h1><span className="spinner" aria-hidden="true" /><p className="muted">Loading farm data…</p></div>;
 
   const hoverFeature = hover ? features.find((f) => f.properties.name === hover.name) : null;
   const hoverStats = hoverFeature ? risk.fields.find((f) => f.name === hoverFeature.properties.name) : null;
