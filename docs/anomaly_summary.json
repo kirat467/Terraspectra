@@ -1,0 +1,93 @@
+{
+  "last_scan": "2026-11-10",
+  "outbreak_pixels": 350,
+  "healthy_pixels": 11621,
+  "mean_abs_relative_difference_pct": {
+    "red edge (680-780 nm)": 50.08,
+    "chlorophyll (500-680 nm)": 99.39,
+    "leaf water windows": 7.21,
+    "near infrared plateau (780-1300 nm)": 15.99
+  },
+  "top_bands": [
+    {
+      "wavelength_nm": 661.3065326633166,
+      "healthy": 0.043772585690021515,
+      "outbreak": 0.13097506761550903,
+      "difference": 0.08720248192548752,
+      "relative_difference_pct": 199.2171173095703,
+      "rank": 1
+    },
+    {
+      "wavelength_nm": 651.2562814070352,
+      "healthy": 0.041395049542188644,
+      "outbreak": 0.12257596850395203,
+      "difference": 0.08118091523647308,
+      "relative_difference_pct": 196.1126251220703,
+      "rank": 2
+    },
+    {
+      "wavelength_nm": 671.356783919598,
+      "healthy": 0.047897350043058395,
+      "outbreak": 0.13918569684028625,
+      "difference": 0.09128834307193756,
+      "relative_difference_pct": 190.5916290283203,
+      "rank": 3
+    },
+    {
+      "wavelength_nm": 641.2060301507538,
+      "healthy": 0.039965029805898666,
+      "outbreak": 0.11378832906484604,
+      "difference": 0.07382330298423767,
+      "relative_difference_pct": 184.71975708007812,
+      "rank": 4
+    },
+    {
+      "wavelength_nm": 681.4070351758794,
+      "healthy": 0.05699722468852997,
+      "outbreak": 0.15221858024597168,
+      "difference": 0.09522135555744171,
+      "relative_difference_pct": 167.06314086914062,
+      "rank": 5
+    },
+    {
+      "wavelength_nm": 1937.6884422110554,
+      "healthy": 0.04728621616959572,
+      "outbreak": 0.12537996470928192,
+      "difference": 0.0780937522649765,
+      "relative_difference_pct": 165.1511993408203,
+      "rank": 6
+    },
+    {
+      "wavelength_nm": 631.1557788944724,
+      "healthy": 0.039799902588129044,
+      "outbreak": 0.10472945123910904,
+      "difference": 0.0649295449256897,
+      "relative_difference_pct": 163.1399688720703,
+      "rank": 7
+    },
+    {
+      "wavelength_nm": 1947.7386934673368,
+      "healthy": 0.04774662107229233,
+      "outbreak": 0.12449602037668228,
+      "difference": 0.07674939930438995,
+      "relative_difference_pct": 160.74310302734375,
+      "rank": 8
+    },
+    {
+      "wavelength_nm": 1927.638190954774,
+      "healthy": 0.05070136487483978,
+      "outbreak": 0.12826000154018402,
+      "difference": 0.07755863666534424,
+      "relative_difference_pct": 152.97149658203125,
+      "rank": 9
+    },
+    {
+      "wavelength_nm": 1957.7889447236182,
+      "healthy": 0.05194513499736786,
+      "outbreak": 0.12664081156253815,
+      "difference": 0.07469567656517029,
+      "relative_difference_pct": 143.79725646972656,
+      "rank": 10
+    }
+  ]
+}

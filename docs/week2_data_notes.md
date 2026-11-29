@@ -19,4 +19,4 @@ Result on the simulated scans: 6,180 patches (train 3,984, val 1,080, test 1,116
 The first 3 components hold 99.8% of the variance on the simulated data (`docs/figures/pca_variance.png`). That is a property of the simulator: it mixes only a few processes (soil, leaf, water, stress). Real hyperspectral scenes usually need more components, and the disease signal may sit in components with small variance. Check on real data before fixing the number at 20, and standardise each component before training.
 
 ## 4. Using the patches with the CNN
-`make_patches.to_cnn_layout(X)` turns (N, 9, 9, 20) into (N, 1, 20, 9, 9), the layout `Crop3DCNN` takes. This layout was checked against the model's input shape in `ml/src/test_predict.py` but the model itself has not been trained on these patches yet.
+`make_patches.to_cnn_layout(X)` turns (N, 9, 9, 20) into (N, 1, 20, 9, 9), the layout `Crop3DCNN` takes. This layout was checked against the model's input shape in `ml/src/test_predict.py` (Update Nov 29: the model has since been trained on these patches, see `docs/first_training_run.md`.)
