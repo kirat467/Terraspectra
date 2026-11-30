@@ -1,4 +1,5 @@
 import math
+from numbers import Real
 
 
 METRICS = [
@@ -16,25 +17,41 @@ def compare_models(cnn_results, vit_results):
         "ViT": vit_results
     }
 
-    # Validate evaluation results
+    validated_models = {}
+
+    # Validate model results
     for model_name, results in models.items():
 
         if not isinstance(results, dict):
             raise ValueError(f"Invalid results for {model_name}")
 
+        validated_results = {}
+
         for metric in METRICS:
 
-            value = results.get(metric)
+            if metric not in results:
+                raise ValueError(
+                    f"Missing {metric} for {model_name}"
+                )
+
+            value = results[metric]
 
             if (
-                not isinstance(value, (int, float))
-                or isinstance(value, bool)
+                isinstance(value, bool)
+                or not isinstance(value, Real)
                 or not math.isfinite(value)
                 or not 0 <= value <= 1
             ):
                 raise ValueError(
                     f"Invalid {metric} for {model_name}"
                 )
+
+            validated_results[metric] = float(value)
+
+        validated_models[model_name] = validated_results
+
+    cnn_results = validated_models["3D-CNN"]
+    vit_results = validated_models["ViT"]
 
     comparison = {}
 
