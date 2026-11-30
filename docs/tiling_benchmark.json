@@ -1,0 +1,35 @@
+{
+  "cube_shape": [
+    1024,
+    1024,
+    200
+  ],
+  "stride": 4,
+  "halo": 12,
+  "results": [
+    {
+      "seconds": 6.5,
+      "peak_mb": 2515.0,
+      "tile": "whole scene",
+      "max_abs_difference_from_whole_scene": 0.0
+    },
+    {
+      "seconds": 7.3,
+      "peak_mb": 978.0,
+      "tile": 128,
+      "max_abs_difference_from_whole_scene": 6.556510925292969e-07
+    },
+    {
+      "seconds": 7.0,
+      "peak_mb": 1107.0,
+      "tile": 256,
+      "max_abs_difference_from_whole_scene": 0.0
+    },
+    {
+      "seconds": 6.4,
+      "peak_mb": 1409.0,
+      "tile": 512,
+      "max_abs_difference_from_whole_scene": 0.0
+    }
+  ]
+}
