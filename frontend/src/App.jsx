@@ -28,6 +28,13 @@ function checkRisk(m, file) {
 const VIEWS = [new MapView({ id: "map", repeat: false })];
 const DEFAULT_LIMITS = { minZoom: 11, maxZoom: 19 };
 const CONTROLLER = { dragRotate: false, touchRotate: false, keyboard: false };
+// ?api=http://localhost:8000 loads everything from the TerraSpectra API; if it cannot be reached the bundled files are used instead.
+const API_BASE = (new URLSearchParams(window.location.search).get("api") || "").replace(/\/+$/, "");
+const getJsonTimed = (url, ms = 4000) => {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  return fetch(url, { signal: ctl.signal }).then((r) => { if (!r.ok) throw new Error(`${url} (${r.status})`); return r.json(); }).finally(() => clearTimeout(timer));
+};
 const getJson = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${url} (${r.status})`); return r.json(); });
 
 export default function App() {
@@ -37,6 +44,7 @@ export default function App() {
   const [index, setIndex] = useState(0);          // which scan is showing
   const [history, setHistory] = useState(null);   // risk_index.json: acres over time and spectral signals
   const [error, setError] = useState(null);
+  const [dataSource, setDataSource] = useState(null);   // "api" or "bundled" (only when ?api= is given)
   const [attempt, setAttempt] = useState(0);        // incremented by the Retry button to load the files again
   const [viewState, setViewState] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -53,13 +61,16 @@ export default function App() {
   // load the farm files and the latest risk map
   useEffect(() => {
     let live = true;
-    Promise.all([getJson(`${DATA}farm_meta.json`), getJson(`${DATA}farm_fields.geojson`), getJson(`${RISK}risk_index.json`)])
-      .then(async ([m, f, idx]) => {
+    const bundled = () => Promise.all([getJson(`${DATA}farm_meta.json`), getJson(`${DATA}farm_fields.geojson`), getJson(`${RISK}risk_index.json`)])
+      .then(async ([m, f, idx]) => [m, f, idx, await Promise.all(idx.dates.map((d) => getJson(`${RISK}risk_${d}.json`).then((r) => checkRisk(r, `${RISK}risk_${d}.json`))))]);
+    const live_api = () => Promise.all([getJsonTimed(`${API_BASE}/api/farm`), getJsonTimed(`${API_BASE}/api/fields`), getJsonTimed(`${API_BASE}/api/risk-index`)])
+      .then(async ([m, f, idx]) => [m, f, idx, await Promise.all(idx.dates.map((d) => getJsonTimed(`${API_BASE}/api/risk-map?date=${d}`).then((r) => checkRisk(r, `${API_BASE}/api/risk-map?date=${d}`))))]);
+    (API_BASE ? live_api().then((x) => ({ x, src: "api" }), () => bundled().then((x) => ({ x, src: "bundled" }))) : bundled().then((x) => ({ x, src: null })))
+      .then(({ x: [m, f, idx, maps], src }) => {
         if (!Array.isArray(idx.dates) || idx.dates.length === 0) throw new Error(`${RISK}risk_index.json lists no scan dates`);
         if (!Array.isArray(m.bounds) || !Array.isArray(m.grid)) throw new Error(`${DATA}farm_meta.json is missing bounds or grid`);
-        const maps = await Promise.all(idx.dates.map((d) => getJson(`${RISK}risk_${d}.json`).then((r) => checkRisk(r, `${RISK}risk_${d}.json`))));
         if (!live) return;
-        setMeta(m); setFieldData(f); setHistory(idx); setScans(maps); setIndex(maps.length - 1); setError(null);
+        setMeta(m); setFieldData(f); setHistory(idx); setScans(maps); setIndex(maps.length - 1); setDataSource(src); setError(null);
       })
       .catch((e) => live && setError(String(e.message || e)));
     return () => { live = false; };
@@ -200,6 +211,7 @@ export default function App() {
           {canTour && tour === null && <button className="demo-btn" onClick={() => goStep(0)}>&#9654; Demo</button>}
           <span className="chip">Scan <b className="num">{fmtDate(risk.date)}</b></span>
           {risk.kind !== "stress_index" && <span className="chip">Forecast <b className="num">next {risk.horizon_days} days</b></span>}
+          {dataSource && <span className={"chip" + (dataSource === "api" ? "" : " warn")} title={dataSource === "api" ? API_BASE : "The API could not be reached, so the bundled files are shown"}>{dataSource === "api" ? "Live API" : "Bundled data (API unreachable)"}</span>}
           <span className={"chip" + (meta.simulated === false ? "" : " warn")}>{meta.simulated === false ? (meta.source ?? "Real scene") : "Simulated data"}</span>
         </div>
       </header>
