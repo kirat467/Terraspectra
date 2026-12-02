@@ -31,6 +31,11 @@ def main():
     ignore = [f"--ignore={s}" for s in SLOW] if a.fast else []
     results = [run("data tests", [sys.executable, "-m", "pytest", "data/tests", "-q", "-p", "no:cacheprovider", *ignore]),
                run("ml tests", [sys.executable, "-m", "pytest", "ml/src", "-q", "-p", "no:cacheprovider"])]
+    try:
+        import fastapi, httpx  # noqa: F401
+        results.append(run("api tests", [sys.executable, "-m", "pytest", "api", "-q", "-p", "no:cacheprovider"]))
+    except ImportError:
+        results.append({"name": "api tests", "ok": None, "seconds": 0, "note": "pip install -r api/requirements.txt, skipped", "output": ""})
     node = shutil.which("node")
     results.append(run("frontend zone tests", [node, "frontend/scripts/test_zones.mjs"]) if node else {"name": "frontend zone tests", "ok": None, "seconds": 0, "note": "node not installed, skipped", "output": ""})
     npm = shutil.which("npm")
