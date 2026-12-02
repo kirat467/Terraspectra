@@ -36,6 +36,11 @@ Kailash's `scripts/day21_real_emit_scene.py` (needs NASA Earthdata access) write
 Without the download, `python scripts/make_fake_emit.py --out data/interim` creates a labelled simulated stand-in in the same format.
 The real-scene map is a relative stress index, not a disease probability (there are no labels).
 
+## 7. The API
+    pip install -r api/requirements.txt
+    uvicorn api.main:app --port 8000              # docs at http://localhost:8000/docs; details in api/README.md
+    cd frontend && npm run dev                    # open http://localhost:5173/?api=http://localhost:8000
+
 ## Common problems
 - **The map is empty or shows "farm files could not be loaded":** run `python frontend/scripts/make_mock_scene.py` and `python frontend/scripts/make_mock_risk.py`, then reload.
 - **`ModuleNotFoundError: rasterio`:** it only matters for GeoTIFF output; `python data/make_scene.py --no-tif` skips it.
