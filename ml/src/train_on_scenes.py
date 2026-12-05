@@ -107,6 +107,7 @@ def main():
     ap.add_argument("--patches", default=str(ROOT / "data" / "generated" / "patches.npz"))
     ap.add_argument("--scenes", default=str(ROOT / "data" / "generated" / "scenes.h5"))
     ap.add_argument("--out", default=str(ROOT / "ml" / "models" / "cnn_run"))
+    ap.add_argument("--docs", default=str(ROOT / "docs"), help="where cnn_run_results.json and the loss curve are written")
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--batch", type=int, default=64)
     ap.add_argument("--lr", type=float, default=0.003)
@@ -155,9 +156,10 @@ def main():
             row[label] = round(auc(pos, neg), 3) if len(pos) and len(neg) else None
         auc_table[name] = row
     results["auc_on_test_blocks"] = auc_table
-    Path(ROOT / "docs").mkdir(exist_ok=True)
-    (ROOT / "docs" / "cnn_run_results.json").write_text(json.dumps(results, indent=2))
-    plot_loss(train_loss, val_loss, ROOT / "docs" / "figures" / "cnn_loss_curve.png")
+    docs = Path(a.docs)
+    (docs / "figures").mkdir(parents=True, exist_ok=True)
+    (docs / "cnn_run_results.json").write_text(json.dumps(results, indent=2))
+    plot_loss(train_loss, val_loss, docs / "figures" / "cnn_loss_curve.png")
     print(json.dumps(results, indent=2))
 
 
