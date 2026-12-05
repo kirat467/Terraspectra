@@ -37,7 +37,7 @@ def main():
     except ImportError:
         results.append({"name": "api tests", "ok": None, "seconds": 0, "note": "pip install -r api/requirements.txt, skipped", "output": ""})
     node = shutil.which("node")
-    results.append(run("frontend zone tests", [node, "frontend/scripts/test_zones.mjs"]) if node else {"name": "frontend zone tests", "ok": None, "seconds": 0, "note": "node not installed, skipped", "output": ""})
+    results.append(run("frontend tests", [node, "--test", *sorted(str(f) for f in (ROOT / "frontend" / "scripts").glob("test_*.mjs"))]) if node else {"name": "frontend tests", "ok": None, "seconds": 0, "note": "node not installed, skipped", "output": ""})
     npm = shutil.which("npm")
     if a.fast:
         results.append({"name": "frontend build", "ok": None, "seconds": 0, "note": "skipped (--fast)", "output": ""})
