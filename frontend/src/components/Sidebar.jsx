@@ -1,6 +1,7 @@
 import { fmtAcres, fmtDate } from "../lib/geo.js";
 import TrendChart from "./TrendChart.jsx";
 import SignalChart from "./SignalChart.jsx";
+import { farmSentence, zoneSentence } from "../lib/plain.js";
 import { riskLabel, riskSolid, riskText } from "../lib/risk.js";
 
 export default function Sidebar({ meta, fields, risk, prevRisk, history, index, onIndex, selected, hovered, onSelect, onZone, zoneCfg, setZoneCfg, zoneList, layers, setLayers }) {
@@ -16,6 +17,7 @@ export default function Sidebar({ meta, fields, risk, prevRisk, history, index, 
         <section className="panel risk-panel">
           <h3>{risk.title ?? "Predicted outbreak risk"}</h3>
           <p className="muted small">{risk.explain ?? `Chance that fungal blight shows up in the next ${risk.horizon_days} days, from the scan of ${fmtDate(risk.date)}.`}</p>
+          <p className="plain" aria-live="polite">{farmSentence({ risk, meta, zones: zoneList, prev: prevRisk })}</p>
           {prevRisk && (() => {
             const d = s.acres_high - prevRisk.summary.acres_high;
             return <p className={"delta " + (d > 0.05 ? "up" : d < -0.05 ? "down" : "")}>{d > 0.05 ? "▲" : d < -0.05 ? "▼" : "•"} {d >= 0 ? "+" : "−"}{fmtAcres(Math.abs(d))} high-risk acres since {fmtDate(prevRisk.date)}</p>;
@@ -40,13 +42,14 @@ export default function Sidebar({ meta, fields, risk, prevRisk, history, index, 
           <label className="toggle"><input type="checkbox" checked={zoneCfg.outline} onChange={(e) => setZoneCfg({ ...zoneCfg, outline: e.target.checked })} /><span>Outline zones on the map</span></label>
           {zoneList.length === 0 && <p className="muted small">No area of {zoneCfg.minAcres} acres or more reaches risk {zoneCfg.threshold.toFixed(2)}. Lower either slider to see smaller zones.</p>}
           <ul className="zones">
-            {zoneList.map((z) => (
+            {zoneList.map((z, i) => (
               <li key={z.id}>
                 <button type="button" className="zone-row" onClick={() => onZone(z)}>
                   <span className="zone-id" style={{ background: riskSolid(z.peak) }}>{z.id}</span>
                   <span className="fname">{z.field ?? "Outside field boundaries"}<small>{z.crop ? `${z.crop}, ` : ""}peak {z.peak.toFixed(2)}</small></span>
                   <span className="num">{fmtAcres(z.acres)} ac</span>
                 </button>
+                {risk.kind !== "stress_index" && <p className="zone-plain">{zoneSentence(z, risk.horizon_days, i)}</p>}
               </li>
             ))}
           </ul>
