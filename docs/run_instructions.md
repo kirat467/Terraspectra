@@ -21,6 +21,11 @@ Run every command from the repository root. Python 3.10+ and Node 20+ are needed
     python data/anomaly_export.py --risk-index frontend/public/data/risk_cnn/risk_index.json    # adds the spectral signals to those files
     cd frontend && npm run dev                    # open http://localhost:5173/?risk=cnn to see the trained model's maps
 
+Or in one command, with every output kept in a separate folder so nothing committed changes (about 90 seconds):
+
+    python data/run_pipeline.py --work /tmp/ts_run              # scene, patches, train, maps, signals, check
+    python data/run_pipeline.py --work /tmp/ts_run --publish    # also copy the maps into frontend/public/data/risk_cnn/
+
 ## 5. Analyses
     python ml/src/ablation.py --seeds 3           # NDVI vs 3D-CNN vs ViT vs hybrid (about 20 minutes on 2 CPU cores) -> docs/ablation.json
     python ml/src/lead_time.py                    # days before symptoms each detector flags stress -> docs/lead_time.json
