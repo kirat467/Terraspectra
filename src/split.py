@@ -1,10 +1,9 @@
+"""Spatial block split: neighbouring patches always end up in the same split (no leakage)."""
 import numpy as np
 
 
-def spatial_block_split(coords, patch_size, block_size_patches=8,
-                        ratios=(0.7, 0.15, 0.15), seed=42):
-    """Patch ko uske spatial block ke hisaab se train/val/test me daalo.
-    Isse neighbouring patches alag-alag set me nahi jaate (data leakage nahi)."""
+def spatial_block_split(coords, patch_size, block_size_patches=8, ratios=(0.7, 0.15, 0.15), seed=42):
+    """Assign every patch to train/val/test according to the spatial block it lies in."""
     block_px = patch_size * block_size_patches
     block_ids = [(r // block_px, c // block_px) for r, c in coords]
     uniq = sorted(set(block_ids))

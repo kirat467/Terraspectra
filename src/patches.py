@@ -1,9 +1,10 @@
+"""Cut a cube into non-overlapping patches."""
 import numpy as np
 
 
 def make_patches(cube, labels=None, size=32, stride=32, max_nan_fraction=0.2):
-    """cube (B,H,W), labels (H,W) optional.
-    Returns X (N,B,size,size), y (N,) majority label, coords (N,2) top-left (row,col)."""
+    """cube (B,H,W), labels (H,W) optional (-1 = unlabelled).
+    Returns X (N,B,size,size), y (N,) majority label, coords (N,2) top-left (row, col)."""
     _, H, W = cube.shape
     X, y, coords = [], [], []
     for i in range(0, H - size + 1, stride):
