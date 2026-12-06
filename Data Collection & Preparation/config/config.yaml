@@ -1,0 +1,13 @@
+sensor:
+  name: EMIT
+  # Water-absorption ranges (nm) removed from the spectra. Change for another sensor.
+  bad_band_ranges_nm: [[1340, 1470], [1790, 1990], [2450, 2600]]
+
+preprocessing:
+  reflectance_scale: 10000     # integer reflectance -> 0..1 (only used if values look like integers)
+  target_crs: EPSG:4326
+  target_resolution: 0.0003    # degrees; the real EMIT scene automatically keeps its native pixel size
+
+dataset:
+  max_nan_fraction: 0.2        # drop a patch if more than this fraction of its pixels is invalid
+  seed: 42

@@ -1,0 +1,19 @@
+# large or generated data (share the dataset through Drive / shared folder, not GitHub)
+data/raw/*
+data/interim/*
+data/processed/*
+data/archive_previous_run/
+!data/**/.gitkeep
+*.tif
+*.h5
+*.npy
+*.npz
+outputs/*.zip
+logs/
+# python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+.pytest_cache/
+.ruff_cache/
