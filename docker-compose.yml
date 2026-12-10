@@ -1,0 +1,13 @@
+# NOT RUN YET (no Docker daemon was available when this was written); `docker compose config` was used to check the syntax.
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      TERRASPECTRA_RISK: ${TERRASPECTRA_RISK:-risk}      # set to risk_cnn to serve the trained model's maps
+    volumes:
+      # the trained model and PCA file are not in git, so the container reads them from your checkout
+      - ./ml/models:/app/ml/models:ro
+      - ./data/generated:/app/data/generated:ro
+    restart: unless-stopped
