@@ -46,6 +46,9 @@ The real-scene map is a relative stress index, not a disease probability (there 
     uvicorn api.main:app --port 8000              # docs at http://localhost:8000/docs; details in api/README.md
     cd frontend && npm run dev                    # open http://localhost:5173/?api=http://localhost:8000
 
+    python scripts/integration_check.py --work /tmp/ts_run     # raw scan -> API -> map, 8 checks (after run_pipeline.py)
+    docker compose up --build                     # API in Docker (untested, see docs/docker.md)
+
 ## Common problems
 - **The map is empty or shows "farm files could not be loaded":** run `python frontend/scripts/make_mock_scene.py` and `python frontend/scripts/make_mock_risk.py`, then reload.
 - **`ModuleNotFoundError: rasterio`:** it only matters for GeoTIFF output; `python data/make_scene.py --no-tif` skips it.
