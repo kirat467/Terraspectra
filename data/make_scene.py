@@ -65,6 +65,18 @@ def severity_map(step, rows, cols, seed=21):
     return np.clip(out, 0.0, 1.0)
 
 
+PONDS = [(66, 62, 5, 3.5), (20, 66, 3.5, 3), (112, 99, 3, 2.5)]       # centre x, centre y, radius x, radius y (pixels)
+
+
+def pond_mask(rows, cols):
+    """True where a pond is. build_cube paints these pixels as water and stress_labels marks them nodata."""
+    yy, xx = np.mgrid[0:rows, 0:cols]
+    mask = np.zeros((rows, cols), dtype=bool)
+    for cx, cy, rx, ry in PONDS:
+        mask |= (((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2) < 1
+    return mask
+
+
 def build_cube(severity, owner, geojson, rng, noise=0.004):
     """Reflectance cube (rows, cols, bands) float32 from a severity map and the field layout."""
     rows, cols = severity.shape
@@ -83,10 +95,7 @@ def build_cube(severity, owner, geojson, rng, noise=0.004):
     fb = ((owner >= 0) & fallow).ravel()                                         # fallow: mostly soil, a little weed cover
     cube[fb] = 0.8 * soil_spectrum() + 0.2 * leaf_spectrum(0.0)
     cube = cube.reshape(rows, cols, N_BANDS)
-    # three small ponds
-    yy, xx = np.mgrid[0:rows, 0:cols]
-    for cx, cy, rx, ry in [(66, 62, 5, 3.5), (20, 66, 3.5, 3), (112, 99, 3, 2.5)]:
-        cube[(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2) < 1] = water_spectrum()
+    cube[pond_mask(rows, cols)] = water_spectrum()                                # three small ponds
     cube += noise * rng.normal(size=cube.shape)
     return np.clip(cube, 0, 1).astype(np.float32)
 
@@ -98,6 +107,7 @@ def stress_labels(severity, owner, geojson):
     crops = np.array([f["properties"]["crop"] for f in geojson["features"]])
     label[owner < 0] = -1
     label[(owner >= 0) & (crops[np.clip(owner, 0, None)] == "Fallow")] = -1
+    label[pond_mask(*severity.shape)] = -1                      # water is not crop (this used to be missed, so pond pixels kept a crop label)
     return label
 
 
